@@ -1,0 +1,59 @@
+# =============================================================================
+# Use case 3: Token / cost management
+# =============================================================================
+# Two things happen here:
+#   1. input_cost / output_cost on the target -> AI Gateway calculates real
+#      $ cost per request (per 1M tokens), visible in Konnect Analytics.
+#   2. An "ai-rate-limiting-advanced" policy caps usage by TOTAL TOKENS in a
+#      sliding 60s window - once exceeded, callers get an HTTP 429 with
+#      X-AI-RateLimit-* headers instead of silently running up your bill.
+#
+# The limit below (100 total tokens / 60s) is set deliberately low so you can
+# trip it live in 2-3 calls. Raise it for anything beyond a demo.
+#
+# Apply:
+#   kongctl apply -f 03-token-cost-mgmt.yaml --auto-approve --pat "$KONNECT_TOKEN"
+
+ai_gateway_policies:
+  - ref: token-rate-limit
+    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
+    name: token-rate-limit
+    display_name: "Token & Cost Rate Limit - Demo"
+    type: ai-rate-limiting-advanced
+    config:
+      policies:
+        - window_type: sliding
+          limits:
+            - limit: 100
+              window_size: 60
+              tokens_count_strategy: total_tokens
+
+ai_gateway_models:
+  - ref: cost-demo-model
+    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
+    name: cost-demo-model
+    display_name: "Cost & Token Managed GPT-4o"
+    type: model
+    capabilities:
+      - generate
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-4o
+        provider: openai-provider
+        config:
+          type: openai
+          # $ per 1M tokens - OpenAI's published gpt-4o pricing at time of writing.
+          # Update these to match current pricing before a real cost review.
+          input_cost: 2.5
+          output_cost: 10
+    policies:
+      - token-rate-limit
+    config:
+      route:
+        paths:
+          - /v1-cost
+        model:
+          body_param: model
+          values:
+            - cost-demo-model

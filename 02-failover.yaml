@@ -1,0 +1,78 @@
+# =============================================================================
+# Use case 2: Failover
+# =============================================================================
+# A single AI Model with two targets across two DIFFERENT providers, using the
+# "priority" load-balancing algorithm: the higher-weight target (OpenAI) gets
+# all traffic until it fails per failover_criteria, then AI Gateway
+# automatically retries the request against the lower-weight target
+# (Anthropic) - no client-side retry logic needed.
+#
+# IMPORTANT #1: failover_criteria's allowed values are
+# error, http_403, http_404, http_429, http_500, http_502, http_503, http_504,
+# invalid_header, non_idempotent, timeout - notably NOT http_401. AI Gateway
+# will not fail over on an authentication failure (by design - a bad/missing
+# credential is treated as a client/config problem, not a transient upstream
+# fault). The live demo (02-test-failover.sh) therefore forces a 404 by
+# temporarily pointing the OpenAI target at a nonexistent model name, NOT by
+# breaking the API key.
+#
+# IMPORTANT #2: this mirrors nginx's proxy_next_upstream, which by default
+# never retries a POST request on a business-level error status (like our
+# 404) - only on transport failures (error/timeout). Since every chat
+# completion request is a POST, you MUST include "non_idempotent" in
+# failover_criteria or a 404/429/5xx response will be returned straight to
+# the client instead of triggering failover.
+#
+# Requires 01-multi-model-routing.yaml to have been applied first (reuses the
+# openai-provider / anthropic-provider AI Model Providers it creates).
+#
+# Apply:
+#   kongctl apply -f 02-failover.yaml --auto-approve --pat "$KONNECT_TOKEN"
+
+ai_gateway_models:
+  - ref: resilient-chat
+    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
+    name: resilient-chat
+    display_name: "Resilient Chat (OpenAI -> Anthropic failover)"
+    type: model
+    capabilities:
+      - generate
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-4o
+        provider: openai-provider
+        weight: 100
+        config:
+          type: openai
+      - name: claude-sonnet-5
+        provider: anthropic-provider
+        weight: 10
+        config:
+          type: anthropic
+          # Anthropic requires max_tokens on every request - see note in
+          # 01-multi-model-routing.yaml.
+          max_tokens: 1024
+    policies: []
+    config:
+      route:
+        paths:
+          - /v1-resilient
+        model:
+          body_param: model
+          values:
+            - resilient-chat
+      balancer:
+        algorithm: priority
+        retries: 3
+        failover_criteria:
+          - error
+          - timeout
+          - http_404
+          - http_429
+          - http_500
+          - http_502
+          - http_503
+          - non_idempotent
+        max_fails: 1
+        fail_timeout: 30000

@@ -1,0 +1,93 @@
+# =============================================================================
+# Use case 1: Multi-model routing
+# =============================================================================
+# One client-facing endpoint (POST {KONNECT_PROXY_URL}/v1/chat/completions).
+# The caller picks the upstream provider purely by the "model" value in the
+# request body - no client-side branching, no separate SDK per provider.
+#
+# How: two AI Models share the same route path (/v1). AI Gateway disambiguates
+# between them using config.route.model (the "Request routing rules" feature),
+# so "model": "gpt-4o-demo" resolves to the OpenAI-backed AI Model and
+# "model": "claude-demo" resolves to the Anthropic-backed one.
+#
+# Apply:
+#   kongctl apply -f 01-multi-model-routing.yaml --auto-approve --pat "$KONNECT_TOKEN"
+
+ai_gateway_model_providers:
+  - ref: openai-provider
+    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
+    name: openai-provider
+    display_name: "OpenAI"
+    type: openai
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: !secret {source: !env OPENAI_AUTH_HEADER}
+
+  - ref: anthropic-provider
+    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
+    name: anthropic-provider
+    display_name: "Anthropic"
+    type: anthropic
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: x-api-key
+            value: !secret {source: !env ANTHROPIC_API_KEY}
+
+ai_gateway_models:
+  - ref: router-gpt4o
+    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
+    name: router-gpt4o
+    display_name: "Router - GPT-4o"
+    type: model
+    capabilities:
+      - generate
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-4o
+        provider: openai-provider
+        config:
+          type: openai
+    policies: []
+    config:
+      route:
+        paths:
+          - /v1
+        model:
+          body_param: model
+          values:
+            - gpt-4o-demo
+
+  - ref: router-claude
+    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
+    name: router-claude
+    display_name: "Router - Claude Sonnet"
+    type: model
+    capabilities:
+      - generate
+    formats:
+      - type: openai
+    targets:
+      - name: claude-sonnet-5
+        provider: anthropic-provider
+        config:
+          type: anthropic
+          # Anthropic's Messages API requires max_tokens on every request
+          # (unlike OpenAI, where it's optional). Setting it here means
+          # clients that omit it (as OpenAI-style callers usually do) still
+          # get a valid upstream request instead of a 400 from Anthropic.
+          max_tokens: 1024
+    policies: []
+    config:
+      route:
+        paths:
+          - /v1
+        model:
+          body_param: model
+          values:
+            - claude-demo

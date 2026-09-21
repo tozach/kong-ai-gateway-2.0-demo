@@ -1,0 +1,59 @@
+# =============================================================================
+# Use case 6: Expose an API as MCP
+# =============================================================================
+# Wraps the free, keyless Open-Meteo weather API as an MCP tool, so any
+# MCP-compatible client (Claude, an agent framework, etc.) can call
+# "get-current-weather" without knowing it's a REST API underneath, and
+# without ever handling credentials (Open-Meteo needs none, but the same
+# pattern is how you'd inject a real API key server-side for a paid API).
+#
+# Apply:
+#   kongctl apply -f 06-mcp-server.yaml --auto-approve --pat "$KONNECT_TOKEN"
+
+ai_gateway_mcp_servers:
+  - ref: weather-mcp
+    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
+    name: weather-mcp
+    display_name: "Open-Meteo Weather (MCP)"
+    type: conversion-listener
+    enabled: true
+    policies: []
+    access:
+      acl_attribute_type: consumer
+      acls:
+        allow: []
+      default_tool_acls:
+        deny: []
+    config:
+      url: https://api.open-meteo.com/v1/forecast
+      route:
+        paths:
+          - /weather-mcp
+      logging:
+        payloads: false
+        audits: true
+      server:
+        timeout: 60000
+    tools:
+      - name: get-current-weather
+        description: >-
+          Get current weather (temperature, windspeed, conditions) for a
+          latitude/longitude via Open-Meteo. No API key required.
+        method: GET
+        path: /weather-mcp
+        query:
+          current_weather:
+            - "true"
+        parameters:
+          - name: latitude
+            in: query
+            required: true
+            schema:
+              type: number
+            description: Latitude of the location, e.g. 52.52
+          - name: longitude
+            in: query
+            required: true
+            schema:
+              type: number
+            description: Longitude of the location, e.g. 13.41

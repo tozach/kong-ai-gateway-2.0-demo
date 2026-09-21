@@ -1,0 +1,31 @@
+# =============================================================================
+# Use case 5: AI Observability
+# =============================================================================
+# The PRIMARY demo needs no config at all: AI Gateway automatically records
+# token consumption, latency, and cost for every AI Model and streams it to
+# Konnect. After running through use cases 1-4, open:
+#   Konnect > AI Gateway > <your gateway> > Analytics / Explorer
+# and show per-provider / per-model token counts, cost, and latency -
+# including the OpenAI vs. Anthropic split from use case 1 and the failover
+# from use case 2.
+#
+# OPTIONAL / advanced: the policy below also exposes the same metrics in
+# Prometheus format via the data plane's Status API (config.ai_metrics: true).
+# This requires the data plane's Status API to be enabled (status_listen in
+# the AI Gateway data plane configuration) and network access to its
+# /metrics endpoint - not something the Konnect quickstart script sets up for
+# you, so treat this file as a starting point to adapt to your own data plane
+# config rather than a guaranteed one-liner.
+#
+# Apply:
+#   kongctl apply -f 05-observability.yaml --auto-approve --pat "$KONNECT_TOKEN"
+
+ai_gateway_policies:
+  - ref: prometheus-ai-metrics
+    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
+    name: prometheus-ai-metrics
+    display_name: "Prometheus - AI Metrics (Global)"
+    type: prometheus
+    global: true
+    config:
+      ai_metrics: true
