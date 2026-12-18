@@ -15,7 +15,7 @@
 # docs: "Membership isn't a field on either entity's body. Manage it through
 # dedicated sub-resource endpoints." kongctl's declarative reference confirms
 # this - there's no consumer_groups/membership field on either resource. So
-# after applying this file, run ./08-add-group-membership.sh, which makes one
+# after applying this file, run ./team-b/08-add-group-membership.sh, which makes one
 # direct Konnect API call:
 #   PUT /ai-gateways/{gatewayId}/consumers/{consumerIdOrName}/consumer-groups
 #   body: {"consumer_groups": ["partner-tier"]}
@@ -25,20 +25,27 @@
 # use case 7) - its token budget comes ENTIRELY from partner-tier group
 # membership, which is the point of this demo.
 #
-# Reuses the existing AI Gateway, openai-provider, consumer-key-auth AND the
-# consumer-demo-model / /v1-consumers route from 01-multi-model-routing.yaml
-# and 07-consumer-rate-limits.yaml - no new model or route.
+# Reuses the existing AI Gateway, the platform team's openai-provider and
+# consumer-key-auth, AND the consumer-demo-model / /v1-consumers route from
+# 07-consumer-rate-limits.yaml (same team-b namespace) - no new model or route.
 #
 # Requires 07-consumer-rate-limits.yaml to have been applied first (reuses
 # consumer-key-auth and consumer-demo-model).
 #
 # Apply:
-#   kongctl apply -f 08-consumer-groups.yaml --auto-approve --pat "$KONNECT_TOKEN"
-#   ./08-add-group-membership.sh
+#   kongctl apply -f team-b/08-consumer-groups.yaml --auto-approve --pat "$KONNECT_TOKEN"
+#   ./team-b/08-add-group-membership.sh
 
 # -----------------------------------------------------------------------------
 # 1) One policy shared by every member of the group.
 # -----------------------------------------------------------------------------
+# Namespace: every resource in this file is owned by the team-b namespace
+# (see 00-setup.sh). kongctl only reconciles/deletes within namespaces it is
+# pointed at, so other teams' resources on the same AI Gateway are untouched.
+_defaults:
+  kongctl:
+    namespace: !env TEAM_B_NS
+
 ai_gateway_policies:
   - ref: partner-tier-limit
     ai_gateway: !lookup {id: !env AI_GATEWAY_ID}

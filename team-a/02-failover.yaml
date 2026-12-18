@@ -23,11 +23,18 @@
 # failover_criteria or a 404/429/5xx response will be returned straight to
 # the client instead of triggering failover.
 #
-# Requires 01-multi-model-routing.yaml to have been applied first (reuses the
-# openai-provider / anthropic-provider AI Model Providers it creates).
+# Requires platform/00-platform.yaml to have been applied first (reuses the
+# openai-provider / anthropic-provider AI Model Providers the platform team owns).
 #
 # Apply:
-#   kongctl apply -f 02-failover.yaml --auto-approve --pat "$KONNECT_TOKEN"
+#   kongctl apply -f team-a/02-failover.yaml --auto-approve --pat "$KONNECT_TOKEN"
+
+# Namespace: every resource in this file is owned by the team-a namespace
+# (see 00-setup.sh). kongctl only reconciles/deletes within namespaces it is
+# pointed at, so other teams' resources on the same AI Gateway are untouched.
+_defaults:
+  kongctl:
+    namespace: !env TEAM_A_NS
 
 ai_gateway_models:
   - ref: resilient-chat

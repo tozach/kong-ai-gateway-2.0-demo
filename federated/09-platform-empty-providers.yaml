@@ -1,0 +1,21 @@
+# =============================================================================
+# Use case 9 (PLAN ONLY): what happens if someone tries to sync away the
+# platform team's protected providers?
+# =============================================================================
+# This file is ONLY ever fed to `kongctl plan` by 09-test-federated.sh. It is
+# never applied or synced.
+#
+# platform/00-platform.yaml marks the providers `protected: true`. Declaring
+# `ai_gateway_model_providers: []` in the platform namespace asks sync to remove
+# them; protection means kongctl must refuse to delete them until protection is
+# explicitly removed first. Read the plan output to see how your kongctl version
+# reports that.
+#
+#   kongctl plan --mode sync -f federated/09-platform-empty-providers.yaml \
+#     --require-namespace="$PLATFORM_NS" --pat "$KONNECT_TOKEN"
+
+_defaults:
+  kongctl:
+    namespace: !env PLATFORM_NS
+
+ai_gateway_model_providers: []

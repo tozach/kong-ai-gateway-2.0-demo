@@ -33,8 +33,20 @@ export BETA_INC_API_KEY='demo-beta-inc-key-67890'
 # --- Use case 8: AI Consumer Groups ------------------------------------------
 export GAMMA_LLC_API_KEY='demo-gamma-llc-key-24680'
 
+# --- kongctl namespaces (federated management) -------------------------------
+# Each team owns its own kongctl namespace on the shared AI Gateway. The YAML
+# files read these via `namespace: !env ...`. Override any of them BEFORE
+# sourcing this file (e.g. `TEAM_A_NS=acme-a source 00-setup.sh`) - handy if
+# you're sharing a Konnect org and want names that can't collide with someone
+# else's demo. Namespace rules: 1-63 chars, lowercase letters/digits/hyphens,
+# starting and ending with a letter or digit.
+export PLATFORM_NS="${PLATFORM_NS:-platform-team}"   # providers, auth strategy, metrics
+export TEAM_A_NS="${TEAM_A_NS:-team-a}"              # models, policies, MCP server
+export TEAM_B_NS="${TEAM_B_NS:-team-b}"              # consumers, groups, shared model
+
 echo "Credentials exported. Next steps:"
 echo "  1) Run the AI Gateway quickstart script (see README.md step 2)."
 echo "  2) Copy/export the AI_GATEWAY_ID, KONNECT_PROXY_URL, etc. it prints."
 echo "  3) Re-source this file if your shell was reset."
-echo "  4) Apply configs in order: 01-*.yaml, 02-*.yaml, ... 06-*.yaml"
+echo "  4) Apply configs in order: platform/00-platform.yaml first, then team-a/ and team-b/"
+echo "     (see README.md). Namespaces in use: $PLATFORM_NS / $TEAM_A_NS / $TEAM_B_NS"

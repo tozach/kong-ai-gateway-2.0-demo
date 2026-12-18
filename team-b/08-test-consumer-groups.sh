@@ -25,7 +25,7 @@ done
 echo "HTTP $STATUS"
 if [ "$STATUS" != "200" ]; then
   echo "Still not 200 after ~30s. Checklist:"
-  echo "  1) Did you run ./08-add-group-membership.sh after applying 08-consumer-groups.yaml?"
+  echo "  1) Did you run ./team-b/08-add-group-membership.sh after applying 08-consumer-groups.yaml?"
   echo "  2) kongctl get ai-gateway consumers --gateway-id \$AI_GATEWAY_ID --pat \"\$KONNECT_TOKEN\""
   exit 0
 fi

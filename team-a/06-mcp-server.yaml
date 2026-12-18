@@ -8,7 +8,14 @@
 # pattern is how you'd inject a real API key server-side for a paid API).
 #
 # Apply:
-#   kongctl apply -f 06-mcp-server.yaml --auto-approve --pat "$KONNECT_TOKEN"
+#   kongctl apply -f team-a/06-mcp-server.yaml --auto-approve --pat "$KONNECT_TOKEN"
+
+# Namespace: every resource in this file is owned by the team-a namespace
+# (see 00-setup.sh). kongctl only reconciles/deletes within namespaces it is
+# pointed at, so other teams' resources on the same AI Gateway are untouched.
+_defaults:
+  kongctl:
+    namespace: !env TEAM_A_NS
 
 ai_gateway_mcp_servers:
   - ref: weather-mcp

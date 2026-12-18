@@ -8,7 +8,14 @@
 # (PII fishing, jailbreak phrases, competitor mentions, etc.).
 #
 # Apply:
-#   kongctl apply -f 04-guardrails.yaml --auto-approve --pat "$KONNECT_TOKEN"
+#   kongctl apply -f team-a/04-guardrails.yaml --auto-approve --pat "$KONNECT_TOKEN"
+
+# Namespace: every resource in this file is owned by the team-a namespace
+# (see 00-setup.sh). kongctl only reconciles/deletes within namespaces it is
+# pointed at, so other teams' resources on the same AI Gateway are untouched.
+_defaults:
+  kongctl:
+    namespace: !env TEAM_A_NS
 
 ai_gateway_policies:
   - ref: prompt-guard-demo
