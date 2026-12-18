@@ -10,7 +10,7 @@
 # This is idempotent - it sets the FULL list of groups gamma-llc belongs to,
 # so re-running this script is safe.
 #
-# Run this AFTER: kongctl apply -f 08-consumer-groups.yaml --auto-approve --pat "$KONNECT_TOKEN"
+# Run this AFTER: kongctl apply -f team-b/08-consumer-groups.yaml --auto-approve --pat "$KONNECT_TOKEN"
 set -euo pipefail
 : "${AI_GATEWAY_ID:?}"; : "${KONNECT_TOKEN:?}"
 KONNECT_API_URL="${KONNECT_API_URL:-https://us.api.konghq.com}"

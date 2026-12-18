@@ -1,0 +1,21 @@
+# =============================================================================
+# Use case 9 (PLAN ONLY): what would `sync` delete if team-a declared no models?
+# =============================================================================
+# This file is ONLY ever fed to `kongctl plan` by 09-test-federated.sh. It is
+# never applied or synced. It exists to prove namespace isolation: an explicit
+# empty collection means "team-a wants ZERO models" (kongctl docs, "Sync scope
+# and deletion safety"), so a sync plan lists team-a's models for deletion.
+#
+# The thing to look for in the plan: ONLY team-a models appear. team-b's
+# consumer-demo-model (same AI Gateway, different namespace) and the platform
+# team's providers are not in the plan at all, because they sit outside the
+# namespace this file selects.
+#
+#   kongctl plan --mode sync -f federated/09-team-a-empty-models.yaml \
+#     --require-namespace="$TEAM_A_NS" --pat "$KONNECT_TOKEN"
+
+_defaults:
+  kongctl:
+    namespace: !env TEAM_A_NS
+
+ai_gateway_models: []

@@ -18,7 +18,15 @@
 # config rather than a guaranteed one-liner.
 #
 # Apply:
-#   kongctl apply -f 05-observability.yaml --auto-approve --pat "$KONNECT_TOKEN"
+#   kongctl apply -f platform/05-observability.yaml --auto-approve --pat "$KONNECT_TOKEN"
+
+# Namespace: every resource in this file is owned by the platform namespace
+# (see 00-setup.sh). kongctl only reconciles/deletes within namespaces it is
+# pointed at, so other teams' resources on the same AI Gateway are untouched.
+_defaults:
+  kongctl:
+    namespace: !env PLATFORM_NS
+    protected: true
 
 ai_gateway_policies:
   - ref: prometheus-ai-metrics

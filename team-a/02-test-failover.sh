@@ -6,9 +6,9 @@
 # request now succeeding via Anthropic instead - then restore the real model
 # name. We do NOT break the API key for this: failover_criteria's allowed
 # values do not include http_401, so AI Gateway will not fail over on an auth
-# failure (see the note in 02-failover.yaml) - only on 404/429/5xx/timeout/etc.
+# failure (see the note in team-a/02-failover.yaml) - only on 404/429/5xx/timeout/etc.
 set -euo pipefail
-: "${KONNECT_PROXY_URL:?}"; : "${KONNECT_TOKEN:?}"; : "${AI_GATEWAY_ID:?}"
+: "${KONNECT_PROXY_URL:?}"; : "${KONNECT_TOKEN:?}"; : "${AI_GATEWAY_ID:?}"; : "${TEAM_A_NS:?source 00-setup.sh first}"
 
 REQ='{"model":"resilient-chat","messages":[{"role":"user","content":"Say this is a test!"}]}'
 
@@ -20,6 +20,10 @@ echo -e "\n"
 
 echo "=== 2) Pointing the OpenAI target at a nonexistent model (forces a 404)... ==="
 kongctl apply -f - --auto-approve --pat "$KONNECT_TOKEN" <<EOF
+_defaults:
+  kongctl:
+    namespace: !env TEAM_A_NS
+
 ai_gateway_models:
   - ref: resilient-chat
     ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
@@ -89,7 +93,7 @@ fi
 echo -e "\n"
 
 echo "=== 4) Restoring the real OpenAI target (gpt-4o) ==="
-kongctl apply -f 02-failover.yaml --auto-approve --pat "$KONNECT_TOKEN"
+kongctl apply -f team-a/02-failover.yaml --auto-approve --pat "$KONNECT_TOKEN"
 
 echo
 echo "Observation: compare /tmp/failover-before.json and /tmp/failover-after.json -"

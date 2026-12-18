@@ -19,37 +19,29 @@
 # access.auth_strategies: [consumer-key-auth].
 #   https://developer.konghq.com/ai-gateway/entities/ai-auth-strategy/
 #
-# This reuses the EXISTING AI Gateway (!lookup on $AI_GATEWAY_ID) and the
-# EXISTING openai-provider from 01-multi-model-routing.yaml - no new gateway
-# or provider is created.
+# This reuses the EXISTING AI Gateway (!lookup on $AI_GATEWAY_ID), the
+# openai-provider and the consumer-key-auth AI Auth Strategy - all three are
+# owned by the platform team (platform/00-platform.yaml, namespace
+# $PLATFORM_NS) and referenced here by name. team-b owns only what's below:
+# the policies, consumers, credentials and the shared model.
 #
-# Requires 01-multi-model-routing.yaml to have been applied first.
+# Requires platform/00-platform.yaml to have been applied first.
 #
 # Apply:
-#   kongctl apply -f 07-consumer-rate-limits.yaml --auto-approve --pat "$KONNECT_TOKEN"
+#   kongctl apply -f team-b/07-consumer-rate-limits.yaml --auto-approve --pat "$KONNECT_TOKEN"
 
 # -----------------------------------------------------------------------------
-# 1) Auth strategy - how AI Gateway identifies which consumer is calling.
-# -----------------------------------------------------------------------------
-ai_gateway_auth_strategies:
-  - ref: consumer-key-auth
-    ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
-    name: consumer-key-auth
-    display_name: "Consumer API Key Auth - Demo"
-    type: key-auth
-    config:
-      key_names:
-        - apikey
-      key_in_header: true
-      key_in_query: false
-      key_in_body: false
-      hide_credentials: true
-
-# -----------------------------------------------------------------------------
-# 2) One rate-limit policy per tier. Each is attached to only ONE consumer
+# 1) One rate-limit policy per tier. Each is attached to only ONE consumer
 #    below, so its counters are naturally scoped to that consumer - no
 #    match/partition_by required.
 # -----------------------------------------------------------------------------
+# Namespace: every resource in this file is owned by the team-b namespace
+# (see 00-setup.sh). kongctl only reconciles/deletes within namespaces it is
+# pointed at, so other teams' resources on the same AI Gateway are untouched.
+_defaults:
+  kongctl:
+    namespace: !env TEAM_B_NS
+
 ai_gateway_policies:
   - ref: consumer-limit-gold
     ai_gateway: !lookup {id: !env AI_GATEWAY_ID}
@@ -78,7 +70,7 @@ ai_gateway_policies:
               tokens_count_strategy: total_tokens
 
 # -----------------------------------------------------------------------------
-# 3) Consumers - each gets its OWN policy (tier), attached directly.
+# 2) Consumers - each gets its OWN policy (tier), attached directly.
 # -----------------------------------------------------------------------------
 ai_gateway_consumers:
   - ref: acme-corp
@@ -98,7 +90,7 @@ ai_gateway_consumers:
       - consumer-limit-standard
 
 # -----------------------------------------------------------------------------
-# 4) Credentials - api_key is a write-only, create-only field. We supply our
+# 3) Credentials - api_key is a write-only, create-only field. We supply our
 #    own known values (via !secret) instead of letting Konnect auto-generate
 #    one, purely so the test script has a key it can actually send. Export
 #    ACME_CORP_API_KEY / BETA_INC_API_KEY in 00-setup.sh (any string works -
@@ -124,8 +116,8 @@ ai_gateway_consumer_credentials:
     api_key: !secret {source: !env BETA_INC_API_KEY}
 
 # -----------------------------------------------------------------------------
-# 5) The shared AI Model both consumers call. Reuses the existing
-#    openai-provider (from 01-multi-model-routing.yaml) - no new provider.
+# 4) The shared AI Model both consumers call. Reuses the platform team's
+#    openai-provider and consumer-key-auth - no new provider or strategy.
 # -----------------------------------------------------------------------------
 ai_gateway_models:
   - ref: consumer-demo-model
